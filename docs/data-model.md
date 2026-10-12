@@ -46,23 +46,30 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
-| `unit` | `code`（如 `in`、`mm`、`um`、`MPa`、`ksi`、`psi`、`kg`、`lbf`、`N`、`degC`）, `quantity`（length / stress / force / temperature / ratio …）, `to_base_factor`, `to_base_offset` | 每个物理量一个基准单位（mm、MPa、N、℃）；种子数据随迁移提交 |
+| `unit` | `code`（规范代码，如 `in`、`mm`、`um`、`MPa`、`ksi`、`psi`、`kg`、`lbf`、`N`、`degC`、`pct`）, `quantity`（length / stress / force / temperature / ratio …）, `to_base_factor`, `to_base_offset`, `aliases`（文本数组，原文常见写法，如 `um` 的 `μm`、`µm`，`in` 的 `″`、`"`、`inch`，`ksi` 的 `KSI`、`kpsi`、`KPSI`，`degC` 的 `℃`、`°C`） | 每个物理量一个基准单位（mm、MPa、N、℃）；种子数据随迁移提交；别名匹配不区分大小写 |
 
-所有带数值的条目（`standard_param`、`spec_template_item`、`customer_spec_item`、`benchmark_value`）都保存原始 `unit` 与原始数值，另存 `value_min_base`、`value_max_base`（换算到基准单位），比较与检索只用 `_base` 字段。
+所有带数值的条目都保存三类单位与数值信息，比较与检索只用 `_base` 字段：
+
+| 表 | 原文 | 规范单位与原始数值 | 换算后 |
+| --- | --- | --- | --- |
+| `standard_param`、`spec_template_item`、`customer_spec_item` | `unit_raw` | `unit`（`unit.code`）, `value_min`, `value_max` | `value_min_base`, `value_max_base` |
+| `benchmark_value` | `unit_raw` | `unit`, `value` | `value_base` |
+
+`unit_raw` 保存来源文件里的原样写法，仅用于显示和追溯；`unit` 必须是单位表中的规范代码，由 `unit_raw` 经别名映射得到，映射不到时导入报错。`_base` 字段在写入时由系统计算。
 
 ### 3.1 第一层：标准与条款参数
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
 | `standard_doc` | `code`（如 ASTM F2063-18）, `title_zh`, `title_en`, `region`（CN / US / EU / INTL）, `issuer`, `status`（current / withdrawn / superseded）, `published_on`, `effective_on`, `superseded_by_id?`, `file_id`, `license_note` | PDF 仅内部可见 |
-| `standard_param` | `standard_doc_id`, `material_id?`, `param_key`（规范化键，如 `tensile_strength`）, `name_zh`, `name_en`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit`, `test_method`, `clause`（出处条款，如“5.3.2”）, `condition_note`（适用条件）, `review_status`（pending / published / rejected）, `reviewed_by`, `reviewed_at`, `extract_source`（manual / deepseek）, `extract_batch` | 只有 `published` 可被模板引用 |
+| `standard_param` | `standard_doc_id`, `material_id?`, `param_key`（规范化键，如 `tensile_strength`）, `name_zh`, `name_en`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit_raw`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `clause`（出处条款，如“5.3.2”）, `condition_note`（适用条件）, `review_status`（pending / published / rejected）, `reviewed_by`, `reviewed_at`, `extract_source`（manual / deepseek）, `extract_batch` | 只有 `published` 可被模板引用 |
 
 ### 3.2 第二层：应用指标模板
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
 | `spec_template` | `material_id`, `device_product_id`, `name`（如“镍钛丝 · 封堵器”）, `version`, `status`（draft / active / archived）, `owner_id` | 同一材料 + 器械产品只能有一个 active 版本 |
-| `spec_template_item` | `template_id`, `seq`, `param_key`, `name_zh`, `requirement_type`, `value_min`, `value_max`, `value_text`, `unit`, `test_method`, `merge_rule`（strictest / pick_one / manual）, `note` | 条目最终值 |
+| `spec_template_item` | `template_id`, `seq`, `param_key`, `name_zh`, `requirement_type`, `value_min`, `value_max`, `value_text`, `unit_raw`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `merge_rule`（strictest / pick_one / manual）, `note` | 条目最终值 |
 | `spec_template_item_source` | `template_item_id`, `standard_param_id` | 一个条目可引用多条标准参数 |
 
 ### 3.3 第三层：客户指标要求单
@@ -72,16 +79,22 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 | `customer_spec` | `customer_org_id`, `project_id`, `template_id?`, `template_version?`, `customer_doc_no`, `customer_doc_rev`, `version`, `status`（draft / in_approval / effective / superseded）, `approval_id?`, `confidentiality`（默认 confidential）, `doc_completeness`（complete / to_supplement / not_provided）, `handoff_status`（received / submitted_upstream / upstream_confirmed）, `source_file_id?` | 仅项目成员可见；`template_id` 为空表示直接录入 |
 | `customer_spec_variant` | `customer_spec_id`, `seq`, `customer_part_id`, `name`, `shape`（round_wire / flat_wire / tube / rod / other）, `condition`（如 冷拉态 / 直退火态 / 去应力态）, `annual_qty`, `annual_qty_unit`（m / kg / 件） | 一份要求单可有多个物料号 |
 | `customer_spec_upstream` | `customer_spec_id`, `upstream_org_id`, `submitted_at`, `confirmed_at?`, `note` | 记录要求单提交给了哪家上游 |
-| `customer_spec_item` | `customer_spec_id`, `variant_id?`, `seq`, `template_item_id?`, `origin`（inherited / tightened / added / removed）, `category`（appearance / packaging / chemistry / dimension / mechanical / thermal / corrosion / microstructure / general …）, `part`（whole / core / sheath，默认 whole）, `param_key`, `name_zh`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `inspection_equipment`, `sampling_plan`, `basis_file_id?`, `basis_note` | `variant_id` 为空表示所有物料号共用；`origin = added` 或直接录入时 `template_item_id` 为空 |
+| `customer_spec_item` | `customer_spec_id`, `variant_id?`, `seq`, `template_item_id?`, `origin`（inherited / tightened / added / removed）, `category`（appearance / packaging / chemistry / dimension / mechanical / thermal / corrosion / microstructure / general …）, `part`（whole / core / sheath，默认 whole）, `param_key`, `name_zh`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit_raw`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `inspection_equipment`, `sampling_plan`, `basis_file_id?`, `basis_note` | `variant_id` 为空表示所有物料号共用；`origin = added` 或直接录入时 `template_item_id` 为空 |
 | `benchmark_lot` | `customer_spec_id`, `kind`（incumbent 对标来料 / sample 我方样品）, `supplier_org_id?`, `supplier_name_text`, `lot_no`（炉号 / 批号）, `origin_country`, `melt_method`, `report_no`, `report_file_id?`, `tested_on`, `variant_id?` | 对标批次或我方样品的一次检测记录 |
-| `benchmark_value` | `benchmark_lot_id`, `param_key`, `part`, `value`, `value_text`, `unit`, `value_base` | 与要求单条目按 (`param_key`, `part`, `variant_id`) 对齐比较 |
+| `benchmark_value` | `benchmark_lot_id`, `param_key`, `part`, `value`, `value_text`, `unit_raw`, `unit`, `value_base` | 对齐规则见下方“比较与对齐” |
 
 规则：
 
 - 生效后的要求单不可修改，改动必须新建版本。
 - 化学成分条目的 `param_key` 统一为 `chem_<元素小写>`（如 `chem_ni`、`chem_ti`、`chem_o`），余量写 `requirement_type = text`、`value_text = 余量`。
 - 对标值是否满足指标由系统按 `_base` 字段计算，不存结果。
-- 比较功能按 `param_key` 对齐两份要求单 / 模板的条目。
+- **比较与对齐**：条目的比较键为 (`物料号`, `part`, `param_key`)。
+  - `物料号`取 `customer_spec_variant.customer_part_id`；共用条目（`variant_id` 为空）的物料号记为“共用”。
+  - 某个物料号的**生效条目集** = 共用条目 + 该物料号的指定条目；同一 `part` + `param_key` 同时出现时，指定条目覆盖共用条目。
+  - 同一客户两个版本的要求单：按 `customer_part_id` 配对物料号，再按比较键对齐；只在一边出现的物料号整体标为新增 / 删除。
+  - 不同客户的要求单、或要求单与模板比较：由用户选择要比较的物料号（模板没有物料号，视为一个“共用”集合），再按 (`part`, `param_key`) 对齐双方的生效条目集。
+  - 对标批次与要求单比较：`benchmark_lot.variant_id` 为空时与要求单的共用条目比较；不为空时与该物料号的生效条目集比较；按 (`part`, `param_key`) 对齐。
+  - 同一要求单内，(`variant_id`, `part`, `param_key`) 必须唯一（化学成分等重复测项按 `param_key` 区分）。
 - 标准参数被修改或标准被废止时，可通过引用关系找出受影响的模板与要求单（提醒功能在第二版）。
 
 ## 4. 客户、项目与协作

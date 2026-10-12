@@ -68,6 +68,7 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 
 | 表 | 关键字段 |
 | --- | --- |
+| `account_team` | `org_id`, `user_id`, `is_owner`（客户组织的负责销售与团队；销售只能看到自己所在 account_team 的客户（需求 3 节 `sales` 数据范围），每个客户恰有一名 `is_owner = true`） |
 | `customer_profile` | `org_id`, `product_lines`, `current_materials`（JSON：材料 + 现供应商） |
 | `follow_up` | `org_id`, `user_id`, `happened_at`, `content` |
 | `opportunity` | `org_id`, `material_id`, `annual_qty`, `qty_unit`, `est_amount_cny`, `stage`, `owner_id` |

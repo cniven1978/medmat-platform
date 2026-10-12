@@ -11,9 +11,10 @@
 | T001 | 项目骨架搭建 | Codex | DeepSeek + Claude | 无 | 待开始 |
 | T002 | 自动测试与部署流水线 | Codex | DeepSeek + Claude | T001 | 待开始 |
 | T003 | 调研报告转导入表 | DeepSeek | Codex + Claude | 无 | 待开始 |
-| T004 | 标准 PDF 参数抽取样例 | DeepSeek | Codex + Claude | 无（需操作人提供 2–3 份样例 PDF） | 待开始 |
+| T004 | 标准与客户质量标准 PDF 参数抽取样例 | DeepSeek | Codex + Claude | 无（需操作人提供样例 PDF，见任务卡） | 待开始 |
+| T005 | 首批真实客户要求单与对标数据整理 | DeepSeek | Codex + Claude | T004 | 待开始 |
 
-T001 与 T003、T004 可同时进行；T002 在 T001 合并后开始。
+T001 与 T003、T004 可同时进行；T002 在 T001 合并后开始；T005 在 T004 合并后开始。
 
 ## 任务卡模板
 

@@ -50,7 +50,7 @@ medmat-platform/
 
 与需求模块一一对应，每个模块一个 NestJS module：
 
-`auth`（M1）· `orgs`（M1/M4）· `materials`（M2）· `reports`（M3）· `suppliers`（M4 资质）· `crm`（M5）· `projects`（M6）· `discussions` + `notifications`（M7）· `standards` + `params` + `specs`（M8）· `approvals`（M9）· `search` · `audit` · `files`
+`auth`（M1）· `orgs`（M1/M4）· `materials`（M2）· `reports`（M3）· `suppliers`（M4 资质）· `crm`（M5）· `projects`（M6）· `discussions` + `notifications`（M7）· `standards` + `params` + `specs` + `units`（M8）· `approvals`（M9）· `contracts`（M10）· `search` · `audit` · `files`
 
 跨模块规则：
 

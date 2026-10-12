@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+.next/
+dist/
+coverage/
+.turbo/
+__pycache__/
+*.pyc
+.venv/
+
+# 环境变量
+.env
+.env.*
+!.env.example
+
+# 不得提交的业务资料（标准原文、客户资料、调研报告原文与转换结果）
+tools/**/input/
+tools/**/output/
+*.pdf
+
+# 系统文件
+.DS_Store

@@ -1,6 +1,6 @@
 # 数据库设计
 
-> 版本 0.2 · 2026-10-12 · 实现时以 `prisma/schema.prisma` 为准，两者不一致时先改本文再改 schema。
+> 版本 0.3 · 2026-10-16 · 0.3 变更：为第一轮迭代任务卡 T006–T012 补充登录锁定、短信验证码、邀请撤销、组织与证书负责人、报告分类、导入记录、提醒去重等字段。实现时以 `prisma/schema.prisma` 为准，两者不一致时先改本文再改 schema。
 
 约定：主键 `id` 为 UUID；所有表含 `created_at`、`updated_at`、`created_by`；软删除用 `deleted_at`。名称类字段成对出现：`name_zh`（必填）、`name_en`（可空）。
 
@@ -8,11 +8,12 @@
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
-| `organization` | `name_zh`, `name_en`, `type`（internal / customer / supplier / factory / research）, `region`, `country` | 内部公司本身也是一个 organization |
-| `user` | `org_id`, `email`（唯一）, `phone`, `password_hash`, `display_name`, `status`（active / disabled）, `totp_secret` | |
+| `organization` | `name_zh`, `name_en`, `type`（internal / customer / supplier / factory / research）, `region`, `country`, `owner_id?`（内部负责人）, `note` | 内部公司本身也是一个 organization；(`type`, `name_zh`) 在未删除的记录中唯一 |
+| `user` | `org_id`, `email`（唯一）, `phone`（唯一，可空；短信登录用）, `password_hash`, `display_name`, `status`（active / disabled）, `must_change_password`, `failed_login_count`, `locked_until?`, `totp_secret`, `totp_enabled_at?` | `totp_secret` 加密存储；`totp_enabled_at` 为空表示尚未完成绑定 |
 | `user_role` | `user_id`, `role`（见需求文档角色代码） | 一人可多角色 |
-| `invitation` | `email`, `org_id`, `role`, `project_id?`, `token_hash`, `expires_at`, `accepted_at` | 外部用户只能经邀请注册 |
-| `session` | `user_id`, `token_hash`, `expires_at`, `ip`, `user_agent` | |
+| `invitation` | `email`, `org_id`, `role`, `project_id?`, `token_hash`, `expires_at`, `accepted_at?`, `revoked_at?`, `invited_by` | 外部用户只能经邀请注册 |
+| `session` | `user_id`, `token_hash`, `expires_at`, `last_seen_at`, `mfa_passed_at?`, `ip`, `user_agent` | 无操作超时按 `last_seen_at` 判断 |
+| `sms_code` | `phone`, `code_hash`, `purpose`（login）, `expires_at`, `attempts`, `used_at?` | 短信验证码，只存哈希 |
 | `contact` | `org_id`, `name`, `title`, `email`, `phone` | 未开通账号的联系人 |
 
 ## 2. 材料情报
@@ -25,9 +26,11 @@
 | `material_supplier` | `material_id`, `org_id`, `is_domestic`, `form`（丝 / 管 / 棒 / 板 / 粉 / 粒料等）, `size_range`（文本，如“Φ0.03–0.5 mm”）, `standard_codes`（文本数组）, `typical_properties`（JSON：param_key → 值与单位）, `applications`, `note` |
 | `customer_part` | `customer_org_id`, `customer_part_no`（客户自己的物料号）, `material_id`, `name`, `spec_text`（如 0.0012″）；(`customer_org_id`, `customer_part_no`) 唯一 |
 | `material_code_seq` | `code_class`, `last_no`（生成内部编号用，事务内加锁递增） |
-| `report` | `title`, `category`, `tags`, `file_id`, `body_text`（用于检索） |
+| `report` | `title`, `category_id`, `tags`（文本数组）, `file_id`, `body_text`（用于检索）, `text_status`（pending / ok / no_text / failed） |
+| `report_category` | `name`, `seq` |
 | `report_material` | `report_id`, `material_id` |
-| `certificate` | `org_id`, `material_id?`, `type`, `number`, `issuer`, `valid_from`, `valid_to`, `file_id` |
+| `certificate` | `org_id`, `material_id?`, `type`, `number`, `issuer`, `valid_from`, `valid_to`, `owner_id`（提醒对象，默认组织负责人）, `file_id?` |
+| `import_job` | `kind`（organizations / materials）, `file_id`, `status`（validating / invalid / ready / committed / failed）, `stats`（JSON：新增 / 更新 / 错误数）, `errors`（JSON：工作表、行、列、原因）, `committed_at?` |
 
 ## 3. 技术参数库（三层结构）
 
@@ -113,7 +116,7 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 | `milestone` | `project_id`, `title`, `due_on`, `done_at`, `source_type?`（contract_milestone / contract_payment）, `source_id?` | 由合同节点生成的里程碑随源记录同步 |
 | `meeting_note` | `project_id`, `held_at`, `attendees`, `content` |
 | `discussion` / `discussion_post` | `project_id`, `title` / `discussion_id`, `author_id`, `body`, `mentions`, `file_ids` |
-| `notification` | `user_id`, `type`, `ref_type`, `ref_id`, `read_at`, `emailed_at` |
+| `notification` | `user_id`, `type`, `ref_type`, `ref_id`, `title`, `dedupe_key?`（唯一，如 `cert:<id>:30`，防止重复提醒）, `read_at`, `emailed_at` |
 
 ## 5. 合同登记
 

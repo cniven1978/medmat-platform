@@ -8,13 +8,29 @@
 
 | 编号 | 名称 | 建议执行者 | 审查者 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| T001 | 项目骨架搭建 | Claude Opus 5.5 | Codex + Claude | 无 | 进行中 |
-| T002 | 自动测试与部署流水线 | Claude Opus 5.5 | Codex + Claude | T001 | 待开始 |
+| T001 | 项目骨架搭建 | Claude Opus 5.5 | Codex + Claude | 无 | 已完成 |
+| T002 | 自动测试与部署流水线 | Claude Opus 5.5 | Codex + Claude | T001 | 已完成 |
 | T003 | 调研报告转导入表 | Claude Sonnet 5.5 | Codex + Claude | 无 | 进行中 |
 | T004 | 标准与客户质量标准 PDF 参数抽取样例 | Claude Sonnet 5.5 | Codex + Claude | 无（需操作人提供样例 PDF，见任务卡） | 待开始 |
 | T005 | 首批真实客户要求单与对标数据整理 | Claude Sonnet 5.5 | Codex + Claude | T004 | 待开始 |
+| T006 | 登录、会话与权限框架 | Claude Opus 5.5 | Codex + Claude | T001、T002 | 待开始 |
+| T007 | 用户、组织与邀请管理 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
+| T008 | 文件中心 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
+| T009 | 材料情报库 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
+| T010 | 供应商与合作方库 | Claude Opus 5.5 | Codex + Claude | T007、T008、T009 | 待开始 |
+| T011 | 调研报告库 | Claude Opus 5.5 | Codex + Claude | T008、T009 | 待开始 |
+| T012 | 材料与供应商 Excel 导入导出 | Claude Opus 5.5 | Codex + Claude | T003、T009、T010 | 待开始 |
 
 T001 与 T003、T004 可同时进行；T002 在 T001 合并后开始；T005 在 T004 合并后开始。
+
+第一轮迭代（T006–T012，计划第 3–4 周）的顺序：
+
+1. T006 先做，其他卡都依赖它的登录和鉴权。
+2. T006 合并后，T007、T008、T009 可同时进行。
+3. T010、T011 在各自依赖合并后开始，可同时进行。
+4. T012 最后做，合并后操作人即可在测试环境导入调研报告数据。
+
+几张卡同时进行时都会改 `prisma/schema.prisma`。每张卡在请求合并前先合入最新的 `main`，解决冲突后确认全部迁移能在空数据库上按顺序执行成功；不要修改已合并的迁移文件。
 
 ## 任务卡模板
 

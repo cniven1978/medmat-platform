@@ -51,7 +51,8 @@ docker compose pull --quiet
 
 # 使用本机 postgres 容器时，迁移前先备份；使用阿里云 RDS 时依靠 RDS 自身的备份。
 # 先确保数据库容器在运行：它被手动停止过时，也要先备份再迁移（POSTGRES_REPLICAS=0 时不会启动）。
-docker compose up -d --wait postgres
+# --no-recreate：拉到新版 postgres 镜像时也不在备份前重建正在运行的数据库容器。
+docker compose up -d --wait --no-recreate postgres
 postgres_id="$(docker compose ps --quiet postgres 2>/dev/null || true)"
 if [[ -n "$postgres_id" ]]; then
   mkdir -p "$deploy_root/backups"

@@ -11,6 +11,7 @@
 ## 要做的事
 
 1. 数据库（Prisma 迁移，字段见 `docs/data-model.md` 第 1、6 节）：`user_role`、`session`、`sms_code`、`audit_log`；`user` 增加 `failed_login_count`、`locked_until`、`totp_enabled_at`；`organization` 增加 `owner_id`（内部负责人，可空）、`note`（T007、T009 都要用，先在本卡建好，T007 做编辑界面）。
+   另提供组织选择接口：按类型和关键词返回组织的 ID 和名称，不含其他字段，所有内部角色可用（T009 选客户、T010 选组织都用它）。
 2. 密码：argon2id 哈希；密码至少 10 位，同时含字母和数字。
 3. 登录方式（FR-102）：
    - 邮箱 + 密码；

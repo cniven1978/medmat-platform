@@ -9,7 +9,7 @@ apps/web         Next.js 前端（端口 3000）
 apps/api         NestJS 后端（端口 3001，接口前缀 /api）
 packages/shared  前后端共享的类型与校验规则（zod）
 prisma/          数据库结构与迁移
-deploy/          本地开发用 docker-compose
+deploy/          本地开发用 docker-compose，以及测试 / 生产部署编排（见 docs/deploy.md）
 ```
 
 ## 在本机启动
@@ -56,6 +56,10 @@ pnpm build               # 构建全部包
 pnpm db:migrate          # 执行尚未执行的数据库迁移
 pnpm db:migrate:dev --name <迁移名>   # 修改 prisma/schema.prisma 后生成新迁移
 ```
+
+## 部署
+
+CI（`.github/workflows/ci.yml`）在每个合并请求上自动运行。测试环境部署、回滚和需要配置的 GitHub Secrets 见 [`docs/deploy.md`](docs/deploy.md)。
 
 ## 环境变量
 

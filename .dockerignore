@@ -1,0 +1,17 @@
+# 构建上下文为仓库根目录；排除依赖、构建产物、本地环境变量和业务资料。
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+deploy/.env
+tools/**/input
+tools/**/output
+**/*.pdf
+.github
+docs
+tasks

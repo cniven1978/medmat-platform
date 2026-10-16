@@ -1,0 +1,119 @@
+# 每个合并请求和 main 推送都运行：install → lint → typecheck → test → build，
+# 并构建生产镜像、用 deploy/docker-compose.yml 启动整套服务做冒烟检查。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: 检查与测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medmat
+          POSTGRES_PASSWORD: medmat_ci
+          POSTGRES_DB: medmat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medmat -d medmat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://medmat:medmat_ci@localhost:5432/medmat?schema=public
+    steps:
+      - uses: actions/checkout@v7
+
+      # 版本取自 package.json 的 packageManager 字段。
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: 缓存 Next.js 构建
+        uses: actions/cache@v6
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/shared/src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: 类型检查
+        run: pnpm typecheck
+
+      - name: 数据库迁移
+        run: pnpm db:migrate
+
+      - name: 测试
+        run: pnpm test
+
+      - name: 构建
+        run: pnpm build
+
+  docker:
+    name: 生产镜像与部署编排
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: deploy/docker-compose.yml
+      IMAGE_TAG: ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: 构建镜像（不推送）
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: deploy/docker-compose.yml
+          targets: api,web
+          load: true
+          # set 里第一行：bake 按当前目录解析编排文件里的 context: ..，这里改为仓库根目录。
+          set: |
+            *.context=.
+            api.cache-from=type=gha,scope=api
+            api.cache-to=type=gha,scope=api,mode=max
+            web.cache-from=type=gha,scope=web
+            web.cache-to=type=gha,scope=web,mode=max
+
+      - name: 启动整套服务
+        run: docker compose up -d --no-build --wait --wait-timeout 180
+
+      - name: 执行数据库迁移
+        run: docker compose run --rm api prisma migrate deploy
+
+      - name: 通过 Nginx 访问首页和 /api/health
+        run: |
+          curl -fsS http://localhost:8080/api/health | tee /dev/stderr | grep -q '"db":"ok"'
+          curl -fsS http://localhost:8080/ | grep -q '正常'
+
+      - name: 失败时输出容器日志
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: 停止服务
+        if: always()
+        run: docker compose down -v

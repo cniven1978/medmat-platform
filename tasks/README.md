@@ -15,7 +15,7 @@
 | T005 | 首批真实客户要求单与对标数据整理 | Claude Sonnet 5.5 | Codex + Claude | T004 | 待开始 |
 | T006 | 登录、会话与权限框架 | Claude Opus 5.5 | Codex + Claude | T001、T002 | 待开始 |
 | T007 | 用户、组织与邀请管理 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
-| T008 | 文件中心 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
+| T008 | 文件中心与后台任务 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
 | T009 | 材料情报库 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |
 | T010 | 供应商与合作方库 | Claude Opus 5.5 | Codex + Claude | T007、T008、T009 | 待开始 |
 | T011 | 调研报告库 | Claude Opus 5.5 | Codex + Claude | T008、T009 | 待开始 |

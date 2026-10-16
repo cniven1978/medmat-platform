@@ -137,4 +137,4 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 | `approval` | `flow_type`, `ref_type`, `ref_id`, `applicant_id`, `status`, `current_step` |
 | `approval_action` | `approval_id`, `step`, `actor_id`, `decision`, `comment` |
 | `file` | `storage_key`, `filename`, `mime`, `size`, `sha256`, `confidentiality`（public / project / confidential）, `owner_type`, `owner_id`, `version` |
-| `audit_log` | `actor_id`, `action`, `target_type`, `target_id`, `ip`, `detail`（JSON）, `at` |
+| `audit_log` | `actor_id?`, `action`, `target_type`, `target_id?`, `ip`, `detail`（JSON）, `at` | `actor_id` 为空表示未登录的操作（如用不存在的账号登录失败），此时把输入的邮箱或手机号写入 `detail` |

@@ -19,8 +19,11 @@ DOMAINS = {
     "骨科": "骨科",
     "其他耗材": "其他耗材",
 }
+# 报告括号里的国别简称 → 全称（country 列统一写全称）
 COUNTRIES = {
-    "美", "英", "德", "法", "日", "荷", "意", "比", "韩", "瑞典", "瑞士", "列支敦士登",
+    "美": "美国", "英": "英国", "德": "德国", "法": "法国", "日": "日本", "荷": "荷兰",
+    "意": "意大利", "比": "比利时", "韩": "韩国",
+    "瑞典": "瑞典", "瑞士": "瑞士", "列支敦士登": "列支敦士登",
 }
 # 供应商列里出现的“非企业名称”说明文字（以这些前缀开头视为无法解析，而不是当作企业）
 NON_COMPANY_PREFIXES = ("少量", "尚无", "国产尚无", "无", "暂无")
@@ -119,7 +122,7 @@ def parse_org(item: str, domestic: bool) -> Org | None:
         base, inner, tail = paren
         parts = [p.strip() for p in inner.split("/")]
         if not domestic and parts and parts[0] in COUNTRIES:
-            country = parts[0]
+            country = COUNTRIES[parts[0]]
             parts = parts[1:]
         if parts:
             notes.append("/".join(parts))

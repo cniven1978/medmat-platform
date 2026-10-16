@@ -27,12 +27,17 @@ def test_parse_range():
 
 def test_parse_org_country_and_notes():
     o = convert.parse_org("Beta Works(德/Premium(R))", domestic=False)
-    assert (o.name_zh, o.name_en, o.country, o.note) == ("Beta Works", "Beta Works", "德", "Premium(R)")
+    assert (o.name_zh, o.name_en, o.country, o.note) == ("Beta Works", "Beta Works", "德国", "Premium(R)")
     o = convert.parse_org("南方乙金属(分销)", domestic=True)
     assert (o.name_zh, o.name_en, o.country, o.note) == ("南方乙金属", "", "中国", "分销")
     o = convert.parse_org("Gamma Poly(日)41.3%", domestic=False)
-    assert o.country == "日" and o.note == "41.3%"
+    assert o.country == "日本" and o.note == "41.3%"
     assert convert.parse_org("少量研发(无量产)", domestic=True) is None
+
+
+def test_country_uses_full_names():
+    for short, full in [("美", "美国"), ("荷", "荷兰"), ("比", "比利时"), ("瑞典", "瑞典")]:
+        assert convert.parse_org(f"X Co({short})", domestic=False).country == full
 
 
 def test_material_name_english_in_parens():

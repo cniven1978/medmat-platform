@@ -1,7 +1,7 @@
 # T001 项目骨架搭建
 
-- 建议执行者：Codex
-- 审查者：DeepSeek（代码审查）、Claude（验收）
+- 建议执行者：Claude 执行线程（Opus 5.5）
+- 审查者：Codex（GitHub 自动审查）、Claude（验收）
 - 依赖：无
 
 ## 背景

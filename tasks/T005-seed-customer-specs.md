@@ -1,7 +1,7 @@
 # T005 首批真实客户要求单与对标数据整理
 
-- 建议执行者：DeepSeek（通过 Cline / Aider 等编码工具在仓库中工作）
-- 审查者：Codex（代码审查）、Claude（验收）
+- 建议执行者：Claude 执行线程（Sonnet 5.5）
+- 审查者：Codex（GitHub 自动审查）、Claude（验收）
 - 依赖：T004 合并（复用其 `customer_spec` 输出格式与抽取脚本）；操作人把原始文件放到本地 `tools/seed_specs/input/`
 
 ## 背景

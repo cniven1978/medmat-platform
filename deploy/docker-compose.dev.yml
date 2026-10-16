@@ -1,0 +1,36 @@
+# 仅用于本地开发：PostgreSQL 16 与 MinIO。账号密码为开发默认值，与 .env.example 一致。
+name: medmat-dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: medmat
+      POSTGRES_PASSWORD: medmat_dev
+      POSTGRES_DB: medmat
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U medmat -d medmat']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # MinIO 官方已停止在 Docker Hub 发布社区版镜像（minio/minio 已下架），这里用社区维护的同源构建。
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: medmat
+      MINIO_ROOT_PASSWORD: medmat_dev_secret
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio-data:/data
+
+volumes:
+  postgres-data:
+  minio-data:

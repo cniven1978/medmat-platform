@@ -1,0 +1,69 @@
+// 数据库结构以本文件为准，字段说明见 docs/data-model.md。
+// 约定：表名、字段名用 snake_case（@map / @@map），Prisma 模型用 camelCase。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// 组织类型
+enum OrgType {
+  internal
+  customer
+  supplier
+  factory
+  research
+
+  @@map("org_type")
+}
+
+/// 用户状态：停用的账号不能登录（需求 FR-104）
+enum UserStatus {
+  active
+  disabled
+
+  @@map("user_status")
+}
+
+/// 组织。内部公司本身也是一个 organization。
+model Organization {
+  id        String    @id @default(uuid()) @db.Uuid
+  nameZh    String    @map("name_zh")
+  nameEn    String?   @map("name_en")
+  type      OrgType
+  region    String?
+  country   String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  users User[]
+
+  @@map("organization")
+}
+
+/// 用户。一人属于一个组织。
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  orgId        String     @map("org_id") @db.Uuid
+  email        String     @unique
+  phone        String?
+  passwordHash String     @map("password_hash")
+  displayName  String     @map("display_name")
+  status       UserStatus @default(active)
+  totpSecret   String?    @map("totp_secret")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?    @map("created_by") @db.Uuid
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  org Organization @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("user")
+}

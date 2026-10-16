@@ -3,6 +3,8 @@ node_modules/
 .next/
 dist/
 coverage/
+*.tsbuildinfo
+next-env.d.ts
 .turbo/
 __pycache__/
 *.pyc

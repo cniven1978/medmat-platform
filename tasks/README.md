@@ -1,18 +1,18 @@
 # 任务卡
 
-每张任务卡对应一个合并请求。操作人按“建议执行者”把任务卡交给对应工具，并附上一句话：
+每张任务卡对应一个合并请求。操作人在项目里确认要开始哪张卡，协调线程按“建议执行者”启动对应的 Claude 执行线程；执行线程按 AGENTS.md 和任务卡完成工作并提交合并请求，Codex 自动审查，Claude 规划线程验收，操作人合并。
 
-> 请阅读仓库根目录的 AGENTS.md 和 tasks/<任务卡文件名>，按任务卡完成工作，并按 AGENTS.md 的要求提交合并请求。
+任务卡里写的“本地 `tools/**/input/`”指执行线程工作目录中的这些文件夹：执行线程从项目共享文件夹复制资料进去使用，`input/`、`output/` 均已加入 `.gitignore`，不得提交；需要交给操作人的输出文件放回项目共享文件夹。
 
 ## 状态
 
 | 编号 | 名称 | 建议执行者 | 审查者 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| T001 | 项目骨架搭建 | Codex | DeepSeek + Claude | 无 | 待开始 |
-| T002 | 自动测试与部署流水线 | Codex | DeepSeek + Claude | T001 | 待开始 |
-| T003 | 调研报告转导入表 | DeepSeek | Codex + Claude | 无 | 待开始 |
-| T004 | 标准与客户质量标准 PDF 参数抽取样例 | DeepSeek | Codex + Claude | 无（需操作人提供样例 PDF，见任务卡） | 待开始 |
-| T005 | 首批真实客户要求单与对标数据整理 | DeepSeek | Codex + Claude | T004 | 待开始 |
+| T001 | 项目骨架搭建 | Claude Opus 5.5 | Codex + Claude | 无 | 进行中 |
+| T002 | 自动测试与部署流水线 | Claude Opus 5.5 | Codex + Claude | T001 | 待开始 |
+| T003 | 调研报告转导入表 | Claude Sonnet 5.5 | Codex + Claude | 无 | 进行中 |
+| T004 | 标准与客户质量标准 PDF 参数抽取样例 | Claude Sonnet 5.5 | Codex + Claude | 无（需操作人提供样例 PDF，见任务卡） | 待开始 |
+| T005 | 首批真实客户要求单与对标数据整理 | Claude Sonnet 5.5 | Codex + Claude | T004 | 待开始 |
 
 T001 与 T003、T004 可同时进行；T002 在 T001 合并后开始；T005 在 T004 合并后开始。
 

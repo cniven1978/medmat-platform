@@ -1,7 +1,7 @@
 # T003 调研报告转导入表
 
-- 建议执行者：DeepSeek（通过 Cline / Aider 等编码工具在仓库中工作）
-- 审查者：Codex（代码审查）、Claude（验收）
+- 建议执行者：Claude 执行线程（Sonnet 5.5）
+- 审查者：Codex（GitHub 自动审查）、Claude（验收）
 - 依赖：无（可与 T001 同时进行）
 
 ## 背景

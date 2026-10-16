@@ -8,6 +8,10 @@ if (existsSync(rootEnv)) {
   process.loadEnvFile(rootEnv);
 }
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // 生产镜像只复制 standalone 产物；monorepo 下依赖追踪要从仓库根目录开始。
+  output: 'standalone',
+  outputFileTracingRoot: path.resolve(__dirname, '../..'),
+};
 
 export default nextConfig;

@@ -1,0 +1,175 @@
+# 部署测试环境。只能手动触发：GitHub 仓库 → Actions → 部署测试环境 → Run workflow。
+# 地址、账号、密钥全部来自 GitHub Secrets，变量清单与操作步骤见 docs/deploy.md。
+name: 部署测试环境
+
+on:
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: 回滚时填写要恢复的旧提交 SHA（40 位）；正常部署留空
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# 同一时间只允许一个部署，后触发的排队等待，不取消正在进行的部署。
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+env:
+  # 正常部署用触发时的提交；回滚时用填写的旧提交。镜像标签与之一致。
+  DEPLOY_SHA: ${{ inputs.rollback_sha || github.sha }}
+  DEPLOY_DIR: /opt/medmat
+
+jobs:
+  build:
+    name: 构建并推送镜像
+    if: inputs.rollback_sha == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: 登录镜像仓库
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: 构建并推送 api、web 镜像（标签 = 提交 SHA）
+        uses: docker/bake-action@v7
+        env:
+          IMAGE_PREFIX: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}
+          IMAGE_TAG: ${{ github.sha }}
+        with:
+          source: .
+          files: deploy/docker-compose.yml
+          targets: api,web
+          push: true
+          set: |
+            *.platform=linux/amd64
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
+            api.cache-from=type=gha,scope=api
+            api.cache-to=type=gha,scope=api,mode=max
+            web.cache-from=type=gha,scope=web
+            web.cache-to=type=gha,scope=web,mode=max
+
+  deploy:
+    name: 部署到测试服务器
+    needs: build
+    # 回滚时 build 被跳过，部署照常进行。
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: test
+    env:
+      IMAGE_PREFIX: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}
+      SSH_HOST: ${{ secrets.TEST_SERVER_HOST }}
+      SSH_USER: ${{ secrets.TEST_SERVER_USER }}
+      SSH_PORT: ${{ secrets.TEST_SERVER_PORT || '22' }}
+    steps:
+      - name: 检查回滚 SHA 格式
+        if: inputs.rollback_sha != ''
+        env:
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+        run: |
+          if [[ ! "$ROLLBACK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::回滚 SHA 必须是 40 位小写十六进制的完整提交 SHA"
+            exit 1
+          fi
+
+      # 回滚时检出旧提交，使编排文件与旧镜像配套。
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: 登录镜像仓库
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: 确认该版本镜像存在
+        run: |
+          for service in api web; do
+            docker manifest inspect "$IMAGE_PREFIX/medmat-$service:$DEPLOY_SHA" > /dev/null \
+              || { echo "::error::镜像仓库中没有 medmat-$service:$DEPLOY_SHA"; exit 1; }
+          done
+
+      # 国内服务器访问 Docker Hub 不稳定，把编排里用到的 Docker Hub 镜像同步到同一镜像仓库。
+      - name: 同步 Nginx、PostgreSQL 基础镜像
+        run: |
+          for source in $(docker compose -f deploy/docker-compose.yml config --images | grep '^docker.io/library/'); do
+            target="$IMAGE_PREFIX/${source#docker.io/library/}"
+            docker pull --quiet --platform linux/amd64 "$source"
+            docker tag "$source" "$target"
+            docker push --quiet "$target"
+          done
+
+      - name: 准备 SSH
+        env:
+          SSH_KEY: ${{ secrets.TEST_SERVER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TEST_SERVER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: 生成本次部署的 .env
+        env:
+          TEST_ENV_FILE: ${{ secrets.TEST_ENV_FILE }}
+        run: |
+          umask 077
+          {
+            printf '%s\n' "$TEST_ENV_FILE"
+            echo "IMAGE_PREFIX=$IMAGE_PREFIX"
+            echo "BASE_IMAGE_PREFIX=$IMAGE_PREFIX"
+            echo "IMAGE_TAG=$DEPLOY_SHA"
+          } > release.env
+
+      - name: 上传编排文件
+        run: |
+          release="$DEPLOY_DIR/releases/$DEPLOY_SHA"
+          # shellcheck disable=SC2029 # 变量有意在本机展开后传给服务器
+          ssh deploy-target "mkdir -p '$release' && chmod 700 '$release'"
+          scp -q deploy/docker-compose.yml deploy/nginx.conf deploy/remote-deploy.sh "deploy-target:$release/"
+          scp -q release.env "deploy-target:$release/.env"
+          rm -f release.env
+
+      - name: 服务器登录镜像仓库
+        env:
+          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          # shellcheck disable=SC2029 # 变量有意在本机展开后传给服务器
+          printf '%s' "$ACR_PASSWORD" \
+            | ssh deploy-target "docker login --username '$ACR_USERNAME' --password-stdin '$ACR_REGISTRY'"
+
+      - name: 拉取镜像、执行迁移、替换容器
+        env:
+          SKIP_MIGRATE: ${{ inputs.rollback_sha != '' && '--skip-migrate' || '' }}
+        run: |
+          # shellcheck disable=SC2029 # 变量有意在本机展开后传给服务器
+          ssh deploy-target "bash '$DEPLOY_DIR/releases/$DEPLOY_SHA/remote-deploy.sh' $SKIP_MIGRATE"
+
+      - name: 清理 SSH 密钥
+        if: always()
+        run: rm -rf ~/.ssh

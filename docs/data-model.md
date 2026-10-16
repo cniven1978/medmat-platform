@@ -2,7 +2,7 @@
 
 > 版本 0.3 · 2026-10-16 · 0.3 变更：为第一轮迭代任务卡 T006–T012 补充登录锁定、短信验证码、邀请撤销、组织与证书负责人、报告分类、导入记录、提醒去重等字段。实现时以 `prisma/schema.prisma` 为准，两者不一致时先改本文再改 schema。
 
-约定：主键 `id` 为 UUID；所有表含 `created_at`、`updated_at`、`created_by`（例外：`audit_log` 只追加不修改，只有 `at`，操作人记在可空的 `actor_id`；`sms_code`、`session` 等未登录即产生的记录 `created_by` 可空）；软删除用 `deleted_at`。名称类字段成对出现：`name_zh`（必填）、`name_en`（可空）。
+约定：主键 `id` 为 UUID；所有表含 `created_at`、`updated_at`、`created_by`（例外：`audit_log` 只追加不修改，只有 `at`，操作人记在可空的 `actor_id`；`created_by` 一律可空：未登录时产生的记录（如 `sms_code`、`session`）和后台任务生成的记录（如到期提醒的 `notification`）留空）；软删除用 `deleted_at`。名称类字段成对出现：`name_zh`（必填）、`name_en`（可空）。
 
 ## 1. 账号与组织
 

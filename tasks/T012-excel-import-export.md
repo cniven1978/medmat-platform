@@ -18,7 +18,7 @@ FR-204：材料情报要能用固定模板批量导入，导入前校验并给�
 3. 导入权限与各实体的编辑权限一致，按工作表逐一判断，批量导入不能绕过：
    - `organization`：`admin`（同 T007）；
    - `material`、`device_product`、`material_device`：`admin`、`engineer`（同 T009）；
-   - `material_supplier`：`admin`、`procurement`、`qa_ra`（同 T010）；
+   - `material_supplier`：`admin`、`procurement`（同 T010 的可供材料）；
    - 文件中任一有数据的工作表当前用户无权导入时，整份文件拒绝，提示“无权导入工作表 X”；页面只对至少有一项导入权限的用户显示入口。
 4. 导入流程：
    - 上传 → 后台校验 → 显示预览：新增几条、更新几条、错误几条；错误逐行列出（工作表、行号、列、原因，中文）；

@@ -9,7 +9,7 @@
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
 | `organization` | `name_zh`, `name_en`, `type`（internal / customer / supplier / factory / research）, `region`, `country` | 内部公司本身也是一个 organization |
-| `user` | `org_id`, `email`, `phone`, `password_hash`, `display_name`, `status`, `totp_secret` | |
+| `user` | `org_id`, `email`（唯一）, `phone`, `password_hash`, `display_name`, `status`（active / disabled）, `totp_secret` | |
 | `user_role` | `user_id`, `role`（见需求文档角色代码） | 一人可多角色 |
 | `invitation` | `email`, `org_id`, `role`, `project_id?`, `token_hash`, `expires_at`, `accepted_at` | 外部用户只能经邀请注册 |
 | `session` | `user_id`, `token_hash`, `expires_at`, `ip`, `user_agent` | |

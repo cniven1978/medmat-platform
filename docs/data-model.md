@@ -2,7 +2,7 @@
 
 > 版本 0.3 · 2026-10-16 · 0.3 变更：为第一轮迭代任务卡 T006–T012 补充登录锁定、短信验证码、邀请撤销、组织与证书负责人、报告分类、导入记录、提醒去重等字段。实现时以 `prisma/schema.prisma` 为准，两者不一致时先改本文再改 schema。
 
-约定：主键 `id` 为 UUID；所有表含 `created_at`、`updated_at`、`created_by`；软删除用 `deleted_at`。名称类字段成对出现：`name_zh`（必填）、`name_en`（可空）。
+约定：主键 `id` 为 UUID；所有表含 `created_at`、`updated_at`、`created_by`（例外：`audit_log` 只追加不修改，只有 `at`，操作人记在可空的 `actor_id`；`sms_code`、`session` 等未登录即产生的记录 `created_by` 可空）；软删除用 `deleted_at`。名称类字段成对出现：`name_zh`（必填）、`name_en`（可空）。
 
 ## 1. 账号与组织
 
@@ -116,7 +116,7 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 | `milestone` | `project_id`, `title`, `due_on`, `done_at`, `source_type?`（contract_milestone / contract_payment）, `source_id?` | 由合同节点生成的里程碑随源记录同步 |
 | `meeting_note` | `project_id`, `held_at`, `attendees`, `content` |
 | `discussion` / `discussion_post` | `project_id`, `title` / `discussion_id`, `author_id`, `body`, `mentions`, `file_ids` |
-| `notification` | `user_id`, `type`, `ref_type`, `ref_id`, `title`, `dedupe_key?`（唯一，如 `cert:<id>:30`，防止重复提醒）, `read_at`, `emailed_at` |
+| `notification` | `user_id`, `type`, `ref_type`, `ref_id`, `title`, `dedupe_key?`（唯一，含有效期截止日，如 `cert:<id>:2027-03-31:30`，防止同一有效期内重复提醒；证书续期改了截止日后会重新提醒）, `read_at`, `emailed_at` |
 
 ## 5. 合同登记
 

@@ -1,11 +1,12 @@
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { healthResponseSchema } from '@medmat/shared';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { DB_FAILURE_REASONS } from '../src/health/health.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 async function createApp(queryRaw: () => Promise<unknown>): Promise<INestApplication<Server>> {
@@ -25,6 +26,7 @@ describe('GET /api/health', () => {
   afterEach(async () => {
     await app?.close();
     app = undefined;
+    vi.restoreAllMocks();
   });
 
   it('数据库可用时返回 200 和 ok', async () => {
@@ -37,18 +39,11 @@ describe('GET /api/health', () => {
     expect(healthResponseSchema.safeParse(res.body).success).toBe(true);
   });
 
-  it('数据库不可用时返回 503 并说明原因', async () => {
-    // 与 Prisma 实际抛出的错误信息格式一致
-    const prismaMessage = [
-      '',
-      'Invalid `prisma.$queryRaw()` invocation:',
-      '',
-      '',
-      "Can't reach database server at `localhost:5432`",
-      '',
-      'Please make sure your database server is running at `localhost:5432`.',
-    ].join('\n');
-    app = await createApp(() => Promise.reject(new Error(prismaMessage)));
+  it('数据库不可用时返回 503 和固定的中文原因，不暴露数据库地址', async () => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    app = await createApp(() =>
+      Promise.reject(new Error("Can't reach database server at `db.internal:5432`")),
+    );
 
     const res = await request(app.getHttpServer()).get('/api/health');
 
@@ -56,10 +51,9 @@ describe('GET /api/health', () => {
     expect(res.body).toEqual({
       status: 'error',
       db: 'error',
-      message:
-        "数据库连接失败：Can't reach database server at `localhost:5432` " +
-        'Please make sure your database server is running at `localhost:5432`.',
+      message: `数据库连接失败：${DB_FAILURE_REASONS.unreachable}`,
     });
+    expect(res.text).not.toContain('db.internal');
   });
 
   it('接口路径不带 /api 前缀时返回 404', async () => {

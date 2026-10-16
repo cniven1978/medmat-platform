@@ -52,6 +52,8 @@ jobs:
           targets: api,web
           push: true
           set: |
+            # bake 按当前目录解析编排文件里的 context: ..，这里改为仓库根目录。
+            *.context=.
             *.platform=linux/amd64
             *.labels.org.opencontainers.image.revision=${{ github.sha }}
             api.cache-from=type=gha,scope=api

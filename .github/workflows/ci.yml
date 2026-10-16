@@ -92,6 +92,8 @@ jobs:
           targets: api,web
           load: true
           set: |
+            # bake 按当前目录解析编排文件里的 context: ..，这里改为仓库根目录。
+            *.context=.
             api.cache-from=type=gha,scope=api
             api.cache-to=type=gha,scope=api,mode=max
             web.cache-from=type=gha,scope=web

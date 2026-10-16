@@ -13,6 +13,3 @@ export const healthResponseSchema = z.object({
 
 export type HealthStatus = z.infer<typeof healthStatusSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
-
-// 故意写错类型，验证 CI 会失败（T002 验收第 1 条），下一个提交撤销。
-export const ciTypeErrorDemo: number = 'not a number';

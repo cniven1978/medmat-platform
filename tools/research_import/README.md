@@ -22,7 +22,7 @@ pytest tools/research_import
 | 文件 | 内容 |
 | --- | --- |
 | `materials.xlsx` | 四个工作表：`material`、`device_product`、`material_device`、`material_supplier`，列名与 `docs/data-model.md` 一致 |
-| `organizations.xlsx` | 工作表 `organization`，`type = supplier`，`region` 为“国内 / 国际”，`country` 国内填“中国”、国际取括号内国别 |
+| `organizations.xlsx` | 工作表 `organization`，`type = supplier`，`region` 为“国内 / 国际”，`country` 国内填“中国”、国际取括号内国别并写全称（美 → 美国） |
 | `unparsed.txt` | 无法解析的行：`行号 ⇥ 原因 ⇥ 原文`，每行都有原因 |
 
 ## 解析规则

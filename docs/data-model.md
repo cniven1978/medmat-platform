@@ -62,7 +62,7 @@ standard_doc ─1:N─► standard_param ◄─N:M─ spec_template_item ─N:1�
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
 | `standard_doc` | `code`（如 ASTM F2063-18）, `title_zh`, `title_en`, `region`（CN / US / EU / INTL）, `issuer`, `status`（current / withdrawn / superseded）, `published_on`, `effective_on`, `superseded_by_id?`, `file_id`, `license_note` | PDF 仅内部可见 |
-| `standard_param` | `standard_doc_id`, `material_id?`, `param_key`（规范化键，如 `tensile_strength`）, `name_zh`, `name_en`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit_raw`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `clause`（出处条款，如“5.3.2”）, `condition_note`（适用条件）, `review_status`（pending / published / rejected）, `reviewed_by`, `reviewed_at`, `extract_source`（manual / deepseek）, `extract_batch` | 只有 `published` 可被模板引用 |
+| `standard_param` | `standard_doc_id`, `material_id?`, `param_key`（规范化键，如 `tensile_strength`）, `name_zh`, `name_en`, `requirement_type`（min / max / range / equals / text）, `value_min`, `value_max`, `value_text`, `unit_raw`, `unit`, `value_min_base`, `value_max_base`, `test_method`, `clause`（出处条款，如“5.3.2”）, `condition_note`（适用条件）, `review_status`（pending / published / rejected）, `reviewed_by`, `reviewed_at`, `extract_source`（manual / llm）, `extract_batch` | 只有 `published` 可被模板引用 |
 
 ### 3.2 第二层：应用指标模板
 

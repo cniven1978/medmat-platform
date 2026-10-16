@@ -11,7 +11,7 @@
 | T001 | 项目骨架搭建 | Claude Opus 5.5 | Codex + Claude | 无 | 已完成 |
 | T002 | 自动测试与部署流水线 | Claude Opus 5.5 | Codex + Claude | T001 | 已完成 |
 | T003 | 调研报告转导入表 | Claude Sonnet 5.5 | Codex + Claude | 无 | 进行中 |
-| T004 | 标准与客户质量标准 PDF 参数抽取样例 | Claude Sonnet 5.5 | Codex + Claude | 无（需操作人提供样例 PDF，见任务卡） | 待开始 |
+| T004 | 标准与客户质量标准 PDF 参数抽取样例 | Claude Sonnet 5.5 | Codex + Claude | 无（需操作人上传 GB 24627-2009 与客户 A 两份质量标准，见任务卡） | 待开始 |
 | T005 | 首批真实客户要求单与对标数据整理 | Claude Sonnet 5.5 | Codex + Claude | T004 | 待开始 |
 | T006 | 登录、会话与权限框架 | Claude Opus 5.5 | Codex + Claude | T001、T002 | 待开始 |
 | T007 | 用户、组织与邀请管理 | Claude Opus 5.5 | Codex + Claude | T006 | 待开始 |

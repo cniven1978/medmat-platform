@@ -68,7 +68,6 @@ jobs:
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: test
     env:
       IMAGE_PREFIX: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}
       SSH_HOST: ${{ secrets.TEST_SERVER_HOST }}
